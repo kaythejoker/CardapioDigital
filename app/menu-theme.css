@@ -1,0 +1,140 @@
+/*
+ * Cardápio do cliente (03/12/2026): topo escuro com busca e categorias em pílulas,
+ * "papel" creme de cantos arredondados, títulos condensados em caixa alta, destaques
+ * em carrossel, pratos em cartões de foto grande com preço em pílula escura e barra
+ * de atalhos flutuante. --brand continua sendo a cor do restaurante; o dourado é o
+ * acento fixo do layout. Arquivo fora do `npm run theme:panels` (só cliente).
+ */
+.customer-screen{
+  --cx-dark:#181007;--cx-dark2:#2a1708;--cx-ink:#1a140d;--cx-muted:#766b5e;
+  --cx-gold:#e5ac0a;--cx-gold2:#ffcf3f;--cx-card:#fffdf7;--cx-line:rgba(30,20,10,.12);
+  --cx-paper:var(--menu-background,#fff8ec);
+  --font-heading:var(--font-barlow),"Barlow Condensed",sans-serif;
+  --font-fraunces:var(--font-barlow),"Barlow Condensed",sans-serif;
+  --font-sans:var(--font-inter),Inter,system-ui,sans-serif;
+  --font-jakarta:var(--font-inter),Inter,system-ui,sans-serif;
+  font-family:var(--font-inter),Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--cx-ink);
+}
+.customer-screen .font-heading{font-weight:700;letter-spacing:.01em;text-transform:uppercase;line-height:1}
+
+/* Página do cardápio: fundo escuro no topo que vira papel creme. */
+.customer-screen.cx-menu{max-width:none;padding-bottom:28px;background:linear-gradient(180deg,var(--cx-dark) 0,var(--cx-dark2) 260px,var(--cx-paper) 260px)}
+.customer-screen.cx-menu.cx-has-nav{padding-bottom:104px}
+.customer-screen.cx-menu.cx-has-cart{padding-bottom:96px}
+.customer-screen.cx-menu.cx-has-nav.cx-has-cart{padding-bottom:168px}
+
+.customer-screen.cx-menu{position:relative}
+/* Capa do restaurante: só fundo, atrás do topo e da linha da mesa; o papel creme cobre o resto. */
+.cx-cover{position:absolute;top:0;left:0;right:0;height:300px;overflow:hidden;z-index:0;pointer-events:none}
+.cx-cover img,.cx-cover svg{filter:saturate(1.1)}
+.cx-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,16,7,.45) 0%,rgba(24,16,7,.6) 50%,var(--cx-dark2) 100%)}
+.cx-tablebar,.cx-paper{position:relative;z-index:1}
+.cx-tablebar h1{text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.cx-topbar{position:sticky;top:0;z-index:30;background:rgba(20,13,6,.6);transition:background .25s;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.12)}
+.cx-scrolled .cx-topbar{background:rgba(20,13,6,.94)}
+.cx-topbar-inner{display:flex;align-items:center;gap:12px;max-width:1180px;margin:0 auto;padding:10px 14px 0}
+.cx-logo{width:56px;height:56px;flex-shrink:0;object-fit:contain;border-radius:14px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.35))}
+.cx-logo-text{display:grid;place-items:center;background:var(--brand);color:var(--brand-foreground);font-family:var(--font-heading);font-size:30px;font-weight:800;text-transform:uppercase}
+.cx-search{flex:1;min-width:0;display:flex;align-items:center;gap:9px;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18);cursor:text}
+.cx-search svg{flex-shrink:0;color:var(--brand)}
+.cx-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;font-size:15px;font-weight:700;color:#21170d}
+.cx-search input::placeholder{color:#8a8178;font-weight:700}
+.customer-screen .cx-lang{flex-shrink:0;padding:7px 10px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(229,172,10,.45);font-weight:800}
+.cx-lang select option{color:var(--cx-ink)}
+.cx-rail{position:relative;display:flex;gap:9px;overflow-x:auto;scrollbar-width:none;max-width:1180px;margin:0 auto;padding:12px 14px}
+.cx-rail::-webkit-scrollbar{display:none}
+.cx-chip{flex:0 0 auto;white-space:nowrap;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:10px 14px;font-size:.86rem;font-weight:900;transition:background .2s,color .2s,border-color .2s}
+.cx-chip.active{background:var(--cx-gold);border-color:var(--cx-gold);color:#1b1207}
+
+.cx-tablebar{display:flex;align-items:center;gap:10px;max-width:1180px;margin:0 auto;padding:6px 14px 16px;color:#fff}
+.cx-tablebar h1{flex:1;min-width:0;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:var(--font-heading);font-size:clamp(1.15rem,5.6vw,1.6rem);font-weight:700;line-height:1.1;letter-spacing:.01em;text-transform:uppercase}
+.cx-kicker{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;background:var(--cx-gold);color:#1b1207;font-size:.76rem;font-weight:900;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+
+.cx-paper{max-width:1180px;min-height:60vh;margin:0 auto;padding:6px 14px 14px;border-radius:28px 28px 0 0;background:var(--cx-paper)}
+.cx-paper>.call-banner,.cx-paper>.order-stop-banner,.cx-paper>.survey-card{margin:14px 0 0}
+.cx-paper>.closed-table-notice{margin:16px 0 0;padding:14px 16px;border-radius:20px;background:#160f09;color:#fff;font-size:13px;font-weight:700}
+.cx-section{padding:18px 0 8px;scroll-margin-top:140px}
+.cx-section-title{display:flex;align-items:center;gap:10px;margin:8px 0 14px}
+.cx-section-title i{display:grid;place-items:center;flex-shrink:0;width:38px;height:38px;border-radius:13px;background:#1b1207;color:var(--cx-gold)}
+.cx-section-title i svg{width:20px;height:20px}
+.cx-section-title h2{margin:0;font-family:var(--font-heading);font-size:2rem;font-weight:700;line-height:1;letter-spacing:.01em;text-transform:uppercase}
+
+.cx-featured-strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:14px;scrollbar-width:none;margin:0 -14px;padding:2px 14px 14px}
+.cx-featured-strip::-webkit-scrollbar{display:none}
+.cx-featured-card{position:relative;flex:0 0 76vw;max-width:360px;height:260px;overflow:hidden;scroll-snap-align:start;border-radius:28px;background:linear-gradient(135deg,#3a210b,#120c06);color:#fff;text-align:left;box-shadow:0 16px 50px rgba(0,0,0,.18)}
+.cx-featured-card img,.cx-dish-media img{transition:transform .35s;filter:saturate(1.08)}
+.cx-featured-card:active img,.cx-dish:active .cx-dish-media img{transform:scale(1.04)}
+.cx-featured-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 30%,rgba(0,0,0,.86))}
+.cx-featured-info{position:absolute;left:16px;right:16px;bottom:16px;z-index:1;display:block}
+.cx-featured-info>span{display:inline-flex;border-radius:999px;padding:5px 10px;background:var(--cx-gold);color:#1b1207;font-size:.73rem;font-weight:900;text-transform:uppercase}
+.cx-featured-info h3{margin:9px 0 0;font-family:var(--font-heading);font-size:2rem;font-weight:700;line-height:.95;text-transform:uppercase}
+
+.cx-dish-grid{display:grid;grid-template-columns:1fr;gap:14px}
+.cx-dish{display:flex;flex-direction:column;width:100%;overflow:hidden;text-align:left;border:1px solid var(--cx-line);border-radius:24px;background:var(--cx-card);color:var(--cx-ink);box-shadow:0 10px 30px rgba(60,35,10,.08)}
+.cx-dish-media{position:relative;display:block;width:100%;height:230px;overflow:hidden;background:#241407}
+.cx-flag{position:absolute;top:12px;left:12px;z-index:1;border-radius:999px;padding:6px 10px;background:var(--brand);color:var(--brand-foreground);font-size:.72rem;font-weight:900;text-transform:uppercase;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.cx-dish-body{display:flex;flex-direction:column;flex:1;padding:15px}
+.cx-eyebrow{margin-bottom:5px;color:var(--brand);font-size:.72rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.cx-dish h3{margin:0 0 8px;font-family:var(--font-heading);font-size:1.62rem;font-weight:700;line-height:.98;text-transform:uppercase}
+.cx-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0 0 8px;color:#4b4036;font-size:.92rem;line-height:1.35}
+.cx-price-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto;padding-top:10px}
+.cx-price-pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 13px;background:#1c1309;color:#fff;font-size:.82rem;font-weight:800}
+.cx-price-pill strong{color:var(--cx-gold2);font-size:1.1rem;font-weight:800}
+.cx-add{display:inline-flex;align-items:center;gap:5px;margin-left:auto;border-radius:999px;padding:8px 13px;background:var(--cx-gold);color:#1b1207;font-size:.82rem;font-weight:900}
+.cx-empty{padding:40px 20px;text-align:center;color:#5b5046;font-weight:600}
+.cx-footer{padding:32px 0 8px;text-align:center;font-size:13px;color:var(--cx-muted)}
+
+.cx-bottom-nav{position:fixed;left:12px;right:12px;bottom:12px;z-index:25;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;max-width:520px;margin:0 auto;padding:8px;border:1px solid rgba(255,255,255,.16);border-radius:24px;background:rgba(22,16,9,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.cx-bottom-nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;border-radius:16px;color:#fff;font-size:.72rem;font-weight:800;line-height:1.15}
+.cx-bottom-nav button svg{width:21px;height:21px;color:var(--cx-gold)}
+.cx-bottom-nav button:active{background:rgba(255,255,255,.08)}
+.cx-bottom-nav button:disabled{opacity:.6}
+.cx-cart-bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:25;display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:520px;margin:0 auto;padding:15px 18px;border-radius:999px;background:var(--cx-gold);color:#1b1207;font-size:14px;font-weight:900;box-shadow:0 14px 34px rgba(0,0,0,.3)}
+.cx-has-nav .cx-cart-bar{bottom:88px}
+.cx-cart-bar>span{display:flex;align-items:center;gap:8px}
+.cx-cart-bar strong{display:flex;align-items:center;gap:2px;font-size:15px;white-space:nowrap}
+.cx-back-top{position:fixed;right:18px;bottom:22px;z-index:24;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--brand);color:var(--brand-foreground);box-shadow:0 14px 30px rgba(0,0,0,.3)}
+.cx-has-nav .cx-back-top{bottom:100px}
+.cx-has-cart .cx-back-top{bottom:84px}
+.cx-has-nav.cx-has-cart .cx-back-top{bottom:162px}
+
+@media(min-width:700px){
+  .cx-topbar-inner,.cx-rail,.cx-tablebar,.cx-paper{padding-left:24px;padding-right:24px}
+  .cx-featured-strip{margin:0 -24px;padding-left:24px;padding-right:24px;scroll-padding-left:24px}
+  .cx-featured-card{flex-basis:330px}
+  .cx-dish-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cx-dish-media{height:245px}
+  .cx-search{max-width:560px}
+}
+@media(min-width:1024px){
+  .cx-dish-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cx-dish-media{height:235px}
+  .cx-featured-card{flex-basis:360px}
+}
+
+/* Detalhe do prato no mesmo visual. */
+.customer-screen .item-detail{background:var(--cx-paper)}
+.customer-screen .item-detail-content{background:var(--cx-paper)}
+.customer-screen .item-detail-content h2{font-family:var(--font-heading);font-size:2.3rem;font-weight:700;line-height:.95;letter-spacing:.01em;text-transform:uppercase}
+.customer-screen .item-detail-content>p{font-size:15px;color:#4b4036}
+.customer-screen .item-detail-content>b.cx-modal-price{display:inline-flex;border-radius:999px;padding:8px 16px;background:var(--cx-gold);color:#1b1207;font-size:1.05rem;font-weight:900}
+.customer-screen .item-detail legend,.customer-screen .item-detail-content>label{font-family:var(--font-heading);font-weight:700;letter-spacing:.01em;text-transform:uppercase}
+.customer-screen .item-detail legend>span{font-family:var(--font-inter),Inter,sans-serif;text-transform:none}
+.customer-screen .item-detail fieldset{border:1px solid var(--cx-line);background:var(--cx-card)}
+.customer-screen .item-detail-actions{border-color:rgba(255,255,255,.12);background:rgba(22,16,9,.95);backdrop-filter:blur(18px)}
+.customer-screen .item-detail-actions>div{border-color:rgba(255,255,255,.22);color:#fff}
+.customer-screen .item-detail-actions.fixed>button.bg-primary,.customer-screen .item-detail-actions>button{border-radius:999px;background:var(--cx-gold);color:#1b1207;font-size:14px;font-weight:900}
+
+/* Demais telas (PIN, carrinho, comanda): mesmas cores e botões em pílula dourada. */
+.customer-screen .customer-subheader{background:var(--cx-dark);color:#fff}
+.customer-screen.screen-pin .customer-subheader>span{border-color:rgba(255,255,255,.2)}
+.customer-screen .customer-subheader .language-switcher{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(229,172,10,.45)}
+.customer-screen .customer-subheader .language-switcher option{color:var(--cx-ink)}
+.customer-screen button.bg-primary,.customer-screen .survey-send,.customer-screen .pair-sheet-actions .primary,.customer-screen .pair-option>button:not(:disabled),.customer-screen .tab-total-bar .tab-bill,.customer-screen .tab-fab{border-radius:999px;background:var(--cx-gold);color:#1b1207;font-weight:900}
+.customer-screen .timeline-icon.complete{background:var(--cx-gold);border-color:var(--cx-gold);color:#1b1207}
+.customer-screen .tab-total-bar{background:#1c1309;border-color:#1c1309;color:#fff}
+.customer-screen .tab-total-bar span,.customer-screen .tab-total-bar small{color:#e9dcc5}
+.customer-screen .tab-total-bar b{color:var(--cx-gold2)}
+.customer-screen .tab-total-bar button{border-color:rgba(255,255,255,.3);color:#fff}
+.customer-screen .call-sheet,.customer-screen .call-sheet-backdrop .call-sheet{background:var(--cx-paper)}

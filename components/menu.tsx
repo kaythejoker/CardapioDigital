@@ -15,20 +15,36 @@ import {
 import {
   ArrowLeft,
   Ban,
+  Beer,
+  CakeSlice,
   ChefHat,
   Bell,
   Clock,
   Check,
   ChevronRight,
+  ChevronUp,
+  Coffee,
+  CupSoda,
+  Drumstick,
+  Fish,
+  Flame,
+  Hamburger,
+  IceCreamCone,
   Minus,
   PauseCircle,
+  Pizza,
   Plus,
   ReceiptText,
+  Salad,
+  Sandwich,
   Search,
   ShoppingBag,
+  Soup,
   UtensilsCrossed,
+  Wine,
   X,
 } from "lucide-react";
+import { menuHeading, menuText } from "@/components/menu-fonts";
 import {
   brandForeground,
   CALL_LABELS,
@@ -50,6 +66,28 @@ import { formatTime, type Translate } from "@/lib/i18n";
 import { unavailable } from "@/lib/availability";
 
 const NAME_STORAGE = "comanda:name";
+
+/** Ícone do título da seção, pelo nome da categoria (em qualquer idioma do cardápio). */
+const CATEGORY_ICONS: [RegExp, typeof Flame][] = [
+  [/chopp|cerve|beer|cervez/, Beer],
+  [/vinho|wine|vino|drink|coquet|cocktail|cóctel|dose/, Wine],
+  [/caf[eé]|coffee/, Coffee],
+  [/bebida|drink|suco|juice|jugo|refri|soda|água|agua|water/, CupSoda],
+  [/sobremesa|dessert|postre|doce|sweet/, IceCreamCone],
+  [/bolo|torta|cake|pastel doce/, CakeSlice],
+  [/salada|salad|ensalada/, Salad],
+  [/pizza/, Pizza],
+  [/burger|hamb[uú]rguer/, Hamburger],
+  [/lanche|sandu|sandwich|s[aá]ndwich|beirute/, Sandwich],
+  [/por[cç][aã]o|por[cç][oõ]es|petisc|appetizer|aperitivo|snack|frango|chicken|pollo/, Drumstick],
+  [/peixe|fish|pescado|frutos do mar|seafood|mariscos/, Fish],
+  [/sopa|caldo|soup/, Soup],
+];
+function categoryIcon(name: string) {
+  const lower = name.toLocaleLowerCase();
+  const Icon = CATEGORY_ICONS.find(([re]) => re.test(lower))?.[1] ?? UtensilsCrossed;
+  return <Icon aria-hidden="true" />;
+}
 
 /**
  * Consulta periódica ao servidor (spec-fase2, seção 14): roda enquanto `active`
@@ -214,7 +252,11 @@ export function Menu({
   }, []);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("featured");
+  // Categoria em destaque na barra de atalhos: acompanha a rolagem da página.
+  const [activeCat, setActiveCat] = useState("top");
+  const [showTop, setShowTop] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const railRef = useRef<HTMLElement>(null);
   const [screen, setScreen] = useState<
     "menu" | "cart" | "pin" | "tab" | "sent"
   >("menu");
@@ -295,6 +337,42 @@ export function Menu({
       previous?.focus();
     };
   }, [selected]);
+  const categoryKey = menu?.categories.map((c) => c.id).join() ?? "";
+  useEffect(() => {
+    if (screen !== "menu") return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      setShowTop(window.scrollY > 500);
+      setScrolled(window.scrollY > 24);
+      const header = document.querySelector<HTMLElement>(".cx-topbar")?.offsetHeight ?? 0;
+      let current = "top";
+      for (const section of document.querySelectorAll<HTMLElement>("[data-cat]"))
+        if (section.getBoundingClientRect().top - header - 40 <= 0) current = section.dataset.cat ?? current;
+      setActiveCat(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [screen, categoryKey, search]);
+  useEffect(() => {
+    // Mantém a categoria ativa visível na barra horizontal.
+    const rail = railRef.current;
+    const chip = rail?.querySelector<HTMLElement>(`[data-chip="${activeCat}"]`);
+    if (rail && chip)
+      rail.scrollTo({ left: chip.offsetLeft - rail.clientWidth / 2 + chip.offsetWidth / 2, behavior: "smooth" });
+  }, [activeCat]);
+  const goTo = (id: string) => {
+    setActiveCat(id);
+    if (id === "top") window.scrollTo({ top: 0, behavior: "smooth" });
+    else document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const refresh = useCallback(async () => {
     if (consult) return;
     try {
@@ -504,9 +582,17 @@ export function Menu({
   const brand = restaurantBrand(menu.restaurant);
   // Restaurante pode dispensar o PIN (spec-fase3.md, seção 4): aí só o nome.
   const needsPin = menu.pin_required !== false;
+  const query = search.trim().toLocaleLowerCase();
+  const matches = (i: MenuItem) => !query || `${i.name} ${i.description}`.toLocaleLowerCase().includes(query);
+  const sections = menu.categories
+    .map((category) => ({ category, items: menu.items.filter((i) => i.category_id === category.id && matches(i)) }))
+    .filter((s) => s.items.length > 0);
+  const featured = menu.items.filter((i) => i.featured);
+  // Barra de atalhos no rodapé (cardápio, comanda, garçom): só com mesa e sem pesquisa na tela.
+  const showNav = !(menu.survey && !surveyDismissed && !menu.open) && !menu.suspended && !consult;
   const style = {
     "--brand": brand.primary_color,
-    "--menu-background": menu.restaurant.background_color || "#faf7f2",
+    "--menu-background": menu.restaurant.background_color || "#fff8ec",
     "--brand-foreground": brandForeground(brand.primary_color),
   } as CSSProperties;
   const back = () => {
@@ -553,7 +639,11 @@ export function Menu({
   return (
     <main
       style={style}
-      className={`brand-scope customer-screen screen-${screen} mx-auto min-h-screen w-full max-w-xl pb-28`}
+      className={`brand-scope customer-screen screen-${screen} ${menuHeading.variable} ${menuText.variable} mx-auto min-h-screen w-full ${
+        screen === "menu"
+          ? `cx-menu ${scrolled ? "cx-scrolled" : ""} ${showNav ? "cx-has-nav" : ""} ${cart.length > 0 && menu.open ? "cx-has-cart" : ""}`
+          : "max-w-xl pb-28"
+      }`}
     >
       {error && (
         <div
@@ -568,264 +658,246 @@ export function Menu({
       )}
       {screen === "menu" && (
         <>
-          <header className="menu-hero relative flex items-end overflow-hidden bg-stone-800 text-white">
-            {menu.restaurant.cover_url && (
+          {/* Capa do restaurante só de fundo, atrás do topo: não ocupa espaço no layout. */}
+          {menu.restaurant.cover_url && (
+            <div className="cx-cover" aria-hidden="true">
               <MenuPhoto slug={slug}
                 src={menu.restaurant.cover_url}
                 alt={t("Salão do restaurante")}
                 fill
                 priority
-                sizes="(max-width: 576px) 100vw, 576px"
+                sizes="100vw"
                 className="object-cover"
               />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
-            {menu.languages !== false && <LanguageSwitcher compact className="menu-language" />}
-            <div className="relative">
-              {menu.restaurant.logo_url && (
+            </div>
+          )}
+          <header className="cx-topbar">
+            <div className="cx-topbar-inner">
+              {menu.restaurant.logo_url ? (
                 <MenuPhoto slug={slug}
                   src={menu.restaurant.logo_url}
                   alt={t("Logo {name}", { name: menu.restaurant.name })}
-                  width={176}
-                  height={176}
-                  className="menu-hero-logo mb-3 rounded-xl object-contain"
+                  width={116}
+                  height={116}
+                  priority
+                  className="cx-logo"
                 />
+              ) : (
+                <span className="cx-logo cx-logo-text" aria-hidden="true">
+                  {menu.restaurant.name.slice(0, 1)}
+                </span>
               )}
-              <h1 className="font-heading text-4xl font-semibold">
-                {menu.restaurant.name}
-              </h1>
-              <span className="mt-3 inline-block rounded-full bg-background px-4 py-2 text-sm text-foreground">
-                {menu.table ? t("Mesa {label}", { label: menu.table.label }) : t("Cardápio para consulta")}
-              </span>
+              <label className="cx-search">
+                <Search size={19} aria-hidden="true" />
+                <input
+                  type="search"
+                  disabled={!hydrated}
+                  aria-label={t("Buscar no cardápio")}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t("Busque pratos, bebidas, ingredientes…")}
+                />
+              </label>
             </div>
-          </header>
-          <div className="menu-search sticky top-0 z-10 bg-background/95 backdrop-blur">
-            <label className="flex items-center gap-3 rounded-3xl border bg-card p-4">
-              <Search size={20} />
-              <input
-                disabled={!hydrated}
-                aria-label={t("Buscar no cardápio")}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t("Buscar no cardápio")}
-                className="w-full bg-transparent outline-none"
-              />
-            </label>
-            <nav
-              aria-label={t("Categorias")}
-              className="flex gap-2 overflow-x-auto pb-1"
-            >
-              {[{ id: "featured", name: t("Destaques") }, ...menu.categories].map(
-                (c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => setCategory(c.id)}
-                    className={`shrink-0 rounded-full border px-5 py-3 text-sm ${category === c.id ? "bg-primary text-primary-foreground" : "bg-card"}`}
-                  >
-                    {c.name}
-                  </button>
-                ),
-              )}
+            <nav ref={railRef} aria-label={t("Categorias")} className="cx-rail">
+              {[{ id: "top", name: t("Todos") }, ...sections.map((s) => s.category)].map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  data-chip={c.id}
+                  aria-current={activeCat === c.id ? "true" : undefined}
+                  onClick={() => goTo(c.id)}
+                  className={`cx-chip ${activeCat === c.id ? "active" : ""}`}
+                >
+                  {c.name}
+                </button>
+              ))}
             </nav>
+          </header>
+          {/* Linha fina com mesa, nome e idioma: a busca fica com a largura toda no topo fixo. */}
+          <div className="cx-tablebar">
+            <span className="cx-kicker">
+              {menu.table ? t("Mesa {label}", { label: menu.table.label }) : t("Cardápio para consulta")}
+            </span>
+            <h1>{menu.restaurant.name}</h1>
+            {menu.languages !== false && <LanguageSwitcher compact className="cx-lang" />}
           </div>
-          {(myCalls.length > 0 || callDone) && (
-            <div className="call-banner call-banner-top" role="status">
-              <Bell size={18} />
-              <div>
-                <b>{CALL_DONE[myCalls[0]?.kind ?? callDone ?? "garcom"]}</b>
+          <div className="cx-paper">
+            {(myCalls.length > 0 || callDone) && (
+              <div className="call-banner" role="status">
+                <Bell size={18} />
+                <div>
+                  <b>{CALL_DONE[myCalls[0]?.kind ?? callDone ?? "garcom"]}</b>
+                  {myCalls.length > 0 ? (
+                    <small>
+                      {myCalls.map((c) => t(CALL_LABELS[c.kind])).join(" • ")} •{" "}
+                      {t("às {time}", { time: formatTime(locale, myCalls[0].created_at) })}
+                    </small>
+                  ) : (
+                    <small>{t("Chamada atendida.")}</small>
+                  )}
+                </div>
                 {myCalls.length > 0 ? (
-                  <small>
-                    {myCalls.map((c) => t(CALL_LABELS[c.kind])).join(" • ")} •{" "}
-                    {t("às {time}", { time: formatTime(locale, myCalls[0].created_at) })}
-                  </small>
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      void run(async () => {
+                        for (const c of myCalls) await post({ action: "cancel_call", call_id: c.id });
+                        setCallDone(null);
+                        await refresh();
+                      })
+                    }
+                  >
+                    {t("Cancelar chamada")}
+                  </button>
                 ) : (
-                  <small>{t("Chamada atendida.")}</small>
+                  <button onClick={() => setCallDone(null)} aria-label={t("Fechar aviso da chamada")}>
+                    <X size={16} />
+                  </button>
                 )}
               </div>
-              {myCalls.length > 0 ? (
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      for (const c of myCalls) await post({ action: "cancel_call", call_id: c.id });
-                      setCallDone(null);
-                      await refresh();
-                    })
-                  }
-                >
-                  {t("Cancelar chamada")}
-                </button>
-              ) : (
-                <button onClick={() => setCallDone(null)} aria-label={t("Fechar aviso da chamada")}>
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-          )}
-          {menu.suspended && (
-            <section className="survey-card" role="alert">
-              <h2 className="font-heading text-2xl">{t("Cardápio temporariamente indisponível")}</h2>
-              <p className="survey-sub">{t("O restaurante está resolvendo uma pendência com o sistema. Chame alguém da equipe para fazer seu pedido.")}</p>
-            </section>
-          )}
-          {menu.open && menu.paused && (
-            <div className="order-stop-banner" role="status">
-              <PauseCircle size={20} />
-              <div>
-                <b>{t("Pedidos pausados no momento")}</b>
-                <small>{menu.paused.reason || t("O restaurante volta a receber pedidos em instantes. Você pode olhar o cardápio.")}</small>
+            )}
+            {menu.suspended && (
+              <section className="survey-card" role="alert">
+                <h2 className="font-heading text-2xl">{t("Cardápio temporariamente indisponível")}</h2>
+                <p className="survey-sub">{t("O restaurante está resolvendo uma pendência com o sistema. Chame alguém da equipe para fazer seu pedido.")}</p>
+              </section>
+            )}
+            {menu.open && menu.paused && (
+              <div className="order-stop-banner" role="status">
+                <PauseCircle size={20} />
+                <div>
+                  <b>{t("Pedidos pausados no momento")}</b>
+                  <small>{menu.paused.reason || t("O restaurante volta a receber pedidos em instantes. Você pode olhar o cardápio.")}</small>
+                </div>
               </div>
-            </div>
-          )}
-          {menu.open && !menu.paused && menu.tab_blocked && (
-            <div className="order-stop-banner" role="status">
-              <Ban size={20} />
-              <div>
-                <b>{t("Novos pedidos desta mesa estão bloqueados")}</b>
-                <small>{t("Chame o garçom para continuar.")}</small>
+            )}
+            {menu.open && !menu.paused && menu.tab_blocked && (
+              <div className="order-stop-banner" role="status">
+                <Ban size={20} />
+                <div>
+                  <b>{t("Novos pedidos desta mesa estão bloqueados")}</b>
+                  <small>{t("Chame o garçom para continuar.")}</small>
+                </div>
               </div>
-            </div>
-          )}
-          {!menu.open && menu.survey && !surveyDismissed && (
-            <SurveyCard
-              restaurant={menu.restaurant.name}
-              guestName={menu.survey.guest_name}
-              busy={busy}
-              onSubmit={(payload) =>
-                run(async () => {
-                  const data = await post({ action: "survey", ...payload });
-                  setSurveyResult({ google: data.google_review_url ?? null, rating: payload.rating });
-                })
-              }
-              result={surveyResult}
-              t={t}
-              onDismiss={() => {
-                setSurveyDismissed(true);
-                try {
-                  sessionStorage.setItem(`survey:${menu.survey!.tab_id}`, "1");
-                } catch {
-                  /* só conveniência */
+            )}
+            {!menu.open && menu.survey && !surveyDismissed && (
+              <SurveyCard
+                restaurant={menu.restaurant.name}
+                guestName={menu.survey.guest_name}
+                busy={busy}
+                onSubmit={(payload) =>
+                  run(async () => {
+                    const data = await post({ action: "survey", ...payload });
+                    setSurveyResult({ google: data.google_review_url ?? null, rating: payload.rating });
+                  })
                 }
-              }}
-            />
-          )}
-          {consult && !menu.suspended && (
-            <p className="closed-table-notice">{t("Para pedir, escaneie o QR code da sua mesa.")}</p>
-          )}
-          {!menu.open && !menu.suspended && !consult && (
-            <p className="closed-table-notice">
-              {t("Chame o garçom para abrir a mesa")}
-            </p>
-          )}
-          <div className="menu-sections">
-            {!search && category === "featured" && (
-              <section>
-                <h2 className="my-4 font-heading text-3xl">
-                  {t("Destaques da casa")}
-                </h2>
-                <div className="grid grid-cols-2 gap-3">
-                  {menu.items
-                    .filter((i) => i.featured)
-                    .map((i) => (
+                result={surveyResult}
+                t={t}
+                onDismiss={() => {
+                  setSurveyDismissed(true);
+                  try {
+                    sessionStorage.setItem(`survey:${menu.survey!.tab_id}`, "1");
+                  } catch {
+                    /* só conveniência */
+                  }
+                }}
+              />
+            )}
+            {consult && !menu.suspended && (
+              <p className="closed-table-notice">{t("Para pedir, escaneie o QR code da sua mesa.")}</p>
+            )}
+            {!menu.open && !menu.suspended && !consult && (
+              <p className="closed-table-notice">
+                {t("Chame o garçom para abrir a mesa")}
+              </p>
+            )}
+            {!query && featured.length > 0 && (
+              <section className="cx-section">
+                <div className="cx-section-title">
+                  <i><Flame aria-hidden="true" /></i>
+                  <h2>{t("Destaques da casa")}</h2>
+                </div>
+                <div className="cx-featured-strip">
+                  {featured.map((i) => (
+                    <button
+                      key={i.id}
+                      onClick={() => openItem(i)}
+                      className={`cx-featured-card ${blockedWhy(i) ? "item-unavailable" : ""}`}
+                    >
+                      {i.photo_url && (
+                        <MenuPhoto slug={slug}
+                          src={i.photo_url}
+                          alt={i.name}
+                          fill
+                          sizes="(max-width: 700px) 76vw, 360px"
+                          className="object-cover"
+                        />
+                      )}
+                      <span className="cx-featured-info">
+                        <span>{blockedWhy(i) ?? money(i.price_cents)}</span>
+                        <h3>{i.name}</h3>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            {sections.map(({ category: c, items }) => (
+              <section key={c.id} id={`cat-${c.id}`} data-cat={c.id} className="cx-section">
+                <div className="cx-section-title">
+                  <i>{categoryIcon(c.name)}</i>
+                  <h2>{c.name}</h2>
+                </div>
+                <div className="cx-dish-grid">
+                  {items.map((i) => {
+                    const why = blockedWhy(i);
+                    const lowStock = i.stock_left != null && i.stock_left > 0 && i.stock_left <= 5;
+                    const eyebrow =
+                      why ??
+                      (lowStock ? (i.stock_left === 1 ? t("Última unidade") : t("Últimas {n} unidades", { n: i.stock_left! })) : null);
+                    return (
                       <button
                         key={i.id}
                         onClick={() => openItem(i)}
-                        className={`featured-item overflow-hidden bg-card text-left ${blockedWhy(i) ? "item-unavailable" : ""}`}
+                        className={`cx-dish ${why ? "item-unavailable" : ""}`}
                       >
                         {i.photo_url && (
-                          <div className="relative aspect-[1.4]">
+                          <span className="cx-dish-media">
                             <MenuPhoto slug={slug}
                               src={i.photo_url}
                               alt={i.name}
                               fill
-                              sizes="(max-width: 576px) 45vw, 260px"
+                              sizes="(max-width: 700px) 100vw, (max-width: 1024px) 50vw, 380px"
                               className="object-cover"
                             />
-                          </div>
+                            {i.featured && <span className="cx-flag">{t("Destaque")}</span>}
+                          </span>
                         )}
-                        <div className="p-4">
-                          <h3 className="font-heading text-xl">{i.name}</h3>
-                          <p className="mt-2 font-bold text-primary">
-                            {money(i.price_cents)}
-                          </p>
-                          {blockedWhy(i) && <small className="item-unavailable-note">{blockedWhy(i)}</small>}
-                        </div>
+                        <span className="cx-dish-body">
+                          {eyebrow && <span className="cx-eyebrow">{eyebrow}</span>}
+                          <h3>{i.name}</h3>
+                          {i.description && <span className="cx-desc">{i.description}</span>}
+                          <span className="cx-price-row">
+                            <span className="cx-price-pill">
+                              <strong>{money(i.price_cents)}</strong>
+                            </span>
+                            {!why && menu.open && !orderingStopped && (
+                              <span className="cx-add">
+                                <Plus size={16} aria-hidden="true" />
+                                {t("Adicionar")}
+                              </span>
+                            )}
+                          </span>
+                        </span>
                       </button>
-                    ))}
+                    );
+                  })}
                 </div>
               </section>
-            )}
-            {menu.categories
-              .filter(
-                (c) => search || category === "featured" || c.id === category,
-              )
-              .map((c) => {
-                const items = menu.items.filter(
-                  (i) =>
-                    i.category_id === c.id &&
-                    `${i.name} ${i.description}`
-                      .toLocaleLowerCase()
-                      .includes(search.toLocaleLowerCase()),
-                );
-                return items.length ? (
-                  <section key={c.id}>
-                    <h2 className="mb-4 mt-7 font-heading text-3xl">
-                      {c.name}
-                    </h2>
-                    <div className="space-y-3">
-                      {items.map((i) => (
-                        <button
-                          key={i.id}
-                          onClick={() => openItem(i)}
-                          className={`menu-list-item flex w-full overflow-hidden bg-card text-left ${blockedWhy(i) ? "item-unavailable" : ""}`}
-                        >
-                          <div className="flex-1 p-4">
-                            <h3 className="font-heading text-xl">{i.name}</h3>
-                            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                              {i.description}
-                            </p>
-                            <div className="mt-4 flex items-center justify-between">
-                              <b className="text-primary">
-                                {money(i.price_cents)}
-                                {i.stock_left != null && i.stock_left <= 5 && (
-                                  <small className="stock-left-inline">
-                                    {i.stock_left === 1 ? t("última unidade") : t("últimas {n}", { n: i.stock_left })}
-                                  </small>
-                                )}
-                              </b>
-                              {blockedWhy(i) ? (
-                                <small className="item-unavailable-note">{blockedWhy(i)}</small>
-                              ) : menu.open && !orderingStopped && (
-                                <span className="rounded-full bg-primary p-2 text-primary-foreground">
-                                  <Plus size={18} />
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          {i.photo_url && (
-                            <div className="relative w-32 shrink-0">
-                              <MenuPhoto slug={slug}
-                                src={i.photo_url}
-                                alt={i.name}
-                                fill
-                                sizes="128px"
-                                className="object-cover"
-                              />
-                            </div>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  </section>
-                ) : null;
-              })}
-            {search &&
-              !menu.items.some((i) =>
-                `${i.name} ${i.description}`
-                  .toLocaleLowerCase()
-                  .includes(search.toLocaleLowerCase()),
-              ) && <p className="py-10 text-center">{t("Nenhum item encontrado.")}</p>}
-            <footer className="py-8 text-center text-sm text-muted-foreground">
+            ))}
+            {query && !sections.length && <p className="cx-empty">{t("Nenhum item encontrado.")}</p>}
+            <footer className="cx-footer">
               {brand.logo_url && (
                 <MenuPhoto slug={slug}
                   src={brand.logo_url}
@@ -838,24 +910,36 @@ export function Menu({
               {t("Por {brand}", { brand: brand.brand_name })}
             </footer>
           </div>
-          {!(menu.survey && !surveyDismissed && !menu.open) && !menu.suspended && !consult && <div className={`call-fab-wrap ${cart.length > 0 && menu.open ? "with-cart" : ""}`}>
-            {menu.authorized && (
-              <button className="call-fab tab-fab" onClick={() => setScreen("tab")}>
-                <ReceiptText size={18} />
-                {t("Minha comanda")}
+          {showNav && (
+            <nav className="cx-bottom-nav" aria-label={t("Atalhos")}>
+              <button type="button" onClick={() => goTo("top")}>
+                <UtensilsCrossed aria-hidden="true" />
+                {t("Cardápio")}
               </button>
-            )}
-            <button
-              className="call-fab"
-              disabled={busy}
-              onClick={() =>
-                menu.open && menu.authorized ? setCallSheet(true) : void callWaiter("garcom")
-              }
-            >
-              <Bell size={18} />
-              {menu.open ? t("Chamar garçom") : t("Chamar garçom para abrir a mesa")}
+              {menu.authorized && (
+                <button type="button" onClick={() => setScreen("tab")}>
+                  <ReceiptText aria-hidden="true" />
+                  {t("Minha comanda")}
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={busy}
+                aria-label={menu.open ? t("Chamar garçom") : t("Chamar garçom para abrir a mesa")}
+                onClick={() =>
+                  menu.open && menu.authorized ? setCallSheet(true) : void callWaiter("garcom")
+                }
+              >
+                <Bell aria-hidden="true" />
+                {t("Chamar garçom")}
+              </button>
+            </nav>
+          )}
+          {showTop && (
+            <button type="button" className="cx-back-top" aria-label={t("Voltar ao topo")} onClick={() => goTo("top")}>
+              <ChevronUp size={24} />
             </button>
-          </div>}
+          )}
           {callSheet && (
             <div className="call-sheet-backdrop" role="dialog" aria-modal="true" aria-label={t("Chamar garçom")}>
               <section className="call-sheet">
@@ -898,20 +982,19 @@ export function Menu({
             </div>
           )}
           {cart.length > 0 && menu.open && (
-            <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl p-4">
-              <button
-                className={`${primary} flex w-full items-center justify-between shadow-lg`}
-                onClick={() => setScreen(menu.authorized ? "cart" : "pin")}
-              >
-                <span className="flex items-center gap-2">
-                  <ShoppingBag size={20} />{" "}
-                  {t("Ver pedido • {n} itens", { n: cart.reduce((n, l) => n + l.quantity, 0) })}
-                </span>
-                <span>
-                  {money(total)} <ChevronRight className="inline" size={18} />
-                </span>
-              </button>
-            </div>
+            <button
+              type="button"
+              className="cx-cart-bar"
+              onClick={() => setScreen(menu.authorized ? "cart" : "pin")}
+            >
+              <span>
+                <ShoppingBag size={19} aria-hidden="true" />
+                {t("Ver pedido • {n} itens", { n: cart.reduce((n, l) => n + l.quantity, 0) })}
+              </span>
+              <strong>
+                {money(total)} <ChevronRight size={18} aria-hidden="true" />
+              </strong>
+            </button>
           )}
         </>
       )}
@@ -1397,7 +1480,7 @@ export function Menu({
               <p className="my-3 text-muted-foreground">
                 {selected.description}
               </p>
-              <b className="text-xl text-primary">
+              <b className="cx-modal-price">
                 {money(selected.price_cents)}
               </b>
               {selected.stock_left != null && selected.stock_left <= 5 && (

@@ -5,6 +5,7 @@
 @import "./panels.css";
 @import "./panel-theme.generated.css";
 @import "./panel-brand.css";
+@import "./menu-theme.css";
 
 @custom-variant dark (&:is(.dark *));
 
